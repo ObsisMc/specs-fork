@@ -6,6 +6,10 @@
 下列 `Covered` 仅表示该行完整义务有直接测试断言；`Partial` 后明确保留跨入口、持久化或集成覆盖缺口。
 cloud 侧适配及证据由独立的 cloud 决策和用例承接。
 
+`local:<名称>` 引用的导出、解析、替换与内容摘要依据
+[导出工作流时本地 Skill 写成 `local:<名称>`](../../../../../decisions/desktop/plugin/category/workflow/20261216-portable-local-skill-reference.md)（`approved`，尚未落地），
+相关义务的状态是 `Missing`，落地时补证据。
+
 ## Editor Must Bind New Skill Selections By Catalog ID
 
 ### 风险
@@ -82,12 +86,12 @@ cloud 侧适配及证据由独立的 cloud 决策和用例承接。
 
 ### 必须成立
 
-- 每个绑定按「精确 ID（含软删除）→ `plugin:` 前缀 → 插件 ID 引用 → 裸名称或 `ns:name` 的最后一段」的顺序
-  解析；名称匹配 ASCII 大小写不敏感，匹配范围是全部未删除记录（含不可用）。
+- 每个绑定按「精确 ID（含软删除）→ `plugin:` 前缀 → `local:` 前缀 → 插件 ID 引用 → 裸名称或 `ns:name` 的最后
+  一段」的顺序解析；名称匹配 ASCII 大小写不敏感，匹配范围是全部未删除记录（含不可用）。
 - 状态映射：可用记录为 `installed`；不可用记录为 `unavailable`；无记录为 `missing`；多条候选为 `ambiguous`。
   后三者都按「启动会被拒绝」呈现并计入阻断。
 - 处理入口：`unavailable` 去查看 Skill；`missing` 去安装，`plugin:` 引用与插件 ID 引用按其中的插件 ID 搜索
-  市场；`ambiguous` 去编辑器指定 Skill，导入预览阶段只给文字说明。
+  市场，`local:` 引用改为选择替换或去导入本地 Skill；`ambiguous` 去编辑器指定 Skill，导入预览阶段只给文字说明。
 - 报告横幅只统计启用的绑定，禁用绑定照常列出状态；报告说明检查针对全局 Skill 目录。
 - 对每个启用绑定，报告和运行页给出的「能否启动」与启动预检的结论一致（同一组样例同时约束前端判定与后端
   预检）。
@@ -223,14 +227,15 @@ Skill，又会执行错误的说明。
 
 ### 风险
 
-D1 之后图里存的是本机 UUID 和 `plugin:` ID。导出如果原样写出 UUID，目标机器一定解析不到；如果把插件 Skill
-转回名称，目标机器有同名 Skill 时变成歧义，缺插件时也提示不出要装哪个；如果导出时改写了本机图，用户的绑定
+图里存的是本机 UUID 和 `plugin:` ID。导出如果原样写出 UUID，目标机器一定解析不到；如果只写裸名称，作者选的是
+本地 Skill 这一点就丢了，目标机器另有同名插件 Skill 时启动被拒；如果把插件 Skill 转回名称，目标机器有同名 Skill 时变成歧义，缺插件时也提示不出要装哪个；如果导出时改写了本机图，用户的绑定
 会被悄悄换掉。
 
 ### 前置状态
 
 - 工作流节点绑定：本地 Skill 的 UUID、已软删除本地 Skill 的 UUID、插件 Skill 的 `plugin:` ID、裸名称、
-  `ns:name`、插件 ID 引用、一个本机目录里没有记录的 UUID 形式的值。
+  `ns:name`、插件 ID 引用、`local:` 引用、一个本机目录里没有记录的 UUID 形式的值。
+- 另有一个节点同时绑定本地 Skill 的 UUID（禁用）和指向同一 Skill 的 `local:` 引用（启用）。
 
 ### 触发
 
@@ -238,23 +243,26 @@ D1 之后图里存的是本机 UUID 和 `plugin:` ID。导出如果原样写出 
 
 ### 必须成立
 
-- 本机本地 Skill 记录（含软删除）的 UUID 导出为该记录的名称；没有对应记录的值原样导出。
-- `plugin:` ID、裸名称、`ns:name` 与插件 ID 引用原样导出。
+- 本机本地 Skill 记录（含软删除）的 UUID 导出为 `local:<该记录的名称>`；没有对应记录的值原样导出。
+- `plugin:` ID、裸名称、`ns:name`、插件 ID 引用与已有的 `local:` 引用原样导出。
+- 同一节点内导出后相同的引用合并为一条，保留首项的位置，任一条启用则启用。
 - 本机图里的绑定在导出前后不变。
-- 目标机器导入后原样保存引用，`plugin:` 引用报 `missing` 并按插件 ID 提示安装，不回落到同名本地 Skill。
+- 用户没有确认替换时，目标机器导入后原样保存引用，`plugin:` 引用报 `missing` 并按插件 ID 提示安装，不回落到同名本地 Skill。
 
 ### 禁止结果
 
 - 导出文件含本机 Skill 记录的 UUID。
-- 插件 Skill 被导出为裸名称。
+- 本地 Skill 被导出为裸名称，或插件 Skill 被导出为裸名称。
 - 导出改写本机图。
-- 导入时改写引用值。
+- 没有用户确认，导入时改写引用值。
 
 ### 验证义务与证据
 
 | 验证义务 | 代表性证据测试 | 状态 |
 | --- | --- | --- |
-| 本机 Skill 的 UUID（含软删除记录）导出为名称，其他值原样导出 | [活跃/已删 UUID 与其他引用的导出矩阵](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-transfer.test.ts#L456)；[真实目录响应保留软删除名称](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/crates/backend/src/skill/package_tests.rs#L53)；[草稿与已发布实际写出的文件含可移植引用](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-editor.test.tsx#L2869) | `Covered` |
+| 本机 Skill 的 UUID（含软删除记录）导出为 `local:<名称>` | 已有测试断言的是旧的裸名称格式；尚无新格式的直接断言 | `Missing` |
+| 导出后相同的引用在节点内合并 | 尚无直接断言 | `Missing` |
+| 其他引用原样导出 | [活跃/已删 UUID 与其他引用的导出矩阵](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-transfer.test.ts#L456)；[真实目录响应保留软删除名称](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/crates/backend/src/skill/package_tests.rs#L53)；[草稿与已发布实际写出的文件含可移植引用](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-editor.test.tsx#L2869) | `Covered` |
 | 导出不改写本机图 | [导出前后完整图相等](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-transfer.test.ts#L456) | `Covered` |
 | 导出再导入后插件 Skill 来源保留，缺插件时按插件 ID 提示安装 | [导出保留 plugin: 引用](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-transfer.test.ts#L456)、[安装查询使用插件 ID](https://github.com/ora-space/desktop/blob/bb31a1b3e3746cd481abc7f192bbbb6573e973ce/packages/app-shell/src/features/workflow-editor/workflow-skill-reference.test.ts#L41) 仅分段覆盖；尚无导出文件在另一目录状态下导入并跳转安装的完整断言 | `Partial` |
 
@@ -262,3 +270,146 @@ D1 之后图里存的是本机 UUID 和 `plugin:` ID。导出如果原样写出 
 
 - [工作流 Skill 绑定改存 Catalog ID](../../../../../decisions/desktop/plugin/category/workflow/20261126-workflow-skill-binding-by-catalog-id.md)
   D4 第 1–4 条与不变量 7、8。
+- [导出工作流时本地 Skill 写成 `local:<名称>`](../../../../../decisions/desktop/plugin/category/workflow/20261216-portable-local-skill-reference.md)
+  D1 与不变量 1。
+
+## Local References Must Resolve Only To The Local Skill Library
+
+### 风险
+
+`local:<名称>` 表示作者选的是本地 Skill。解析时如果当作裸名称，接收方同时有本地和插件 Skill 就会歧义；如果在
+本地没有或不可用时改用同名插件 Skill，工作流会运行作者没有选过的内容，用户却不知情。
+
+### 前置状态
+
+- 分别准备以下目录：本地与插件有同名可用 Skill；只有同名插件 Skill；本地同名 Skill 不可用或无法读取，另有可用的
+  同名插件 Skill；本地同名 Skill 已软删除，另有可用的同名插件 Skill。
+- 工作流节点启用 `local:<名称>`，另有大小写不同、名称为空、名称含 `/` 或 `:` 的样例。
+- 另有一个节点同时以 `local:<名称>` 和本地 UUID 启用同一个 Skill。
+
+### 触发
+
+对每个样例检查导入依赖报告、编辑器、运行页和卸载插件前的影响检查，再创建运行。
+
+### 必须成立
+
+- 本地有可用的同名记录时使用它，名称按 ASCII 大小写不敏感比较，冻结记录保存它的 Catalog ID。
+- 本地记录不可用或无法读取时，照实报告该状态并拒绝启动。
+- 本地没有记录、记录已软删除或名称不合法时，报 `missing`，启动以 `workflow_skill_not_found` 拒绝。
+- 界面显示名称和“本地”来源，缺失时也是如此。
+- 同一节点的多条引用指向同一个 Skill 时只交付一次，不算调用名冲突。
+- 已创建的运行按冻结的 Catalog ID 恢复，不按新规则重新绑定。
+
+### 禁止结果
+
+- `local:` 引用解析到插件 Skill，或被报为 `ambiguous`。
+- 界面或启动错误直接显示 `local:<名称>`。
+- 卸载插件时，把只用 `local:` 引用的工作流列为受影响。
+
+### 验证义务与证据
+
+| 验证义务 | 代表性证据测试 | 状态 |
+| --- | --- | --- |
+| 前端与后端按同一组样例把 `local:` 引用只解析到本地库 | 尚无直接断言 | `Missing` |
+| 本地记录不可用、已软删除或名称不合法时不改用插件 Skill | 尚无直接断言 | `Missing` |
+| 同一节点内指向同一 Skill 的引用只交付一次 | 尚无直接断言 | `Missing` |
+| 编辑器、依赖报告和启动错误显示名称与“本地”来源 | 尚无直接断言 | `Missing` |
+
+### 决策依据
+
+- [导出工作流时本地 Skill 写成 `local:<名称>`](../../../../../decisions/desktop/plugin/category/workflow/20261216-portable-local-skill-reference.md)
+  D2 与不变量 2、3、8、9。
+
+## Replacing A Missing Local Skill Must Be Confirmed And Cover The Whole Workflow
+
+### 风险
+
+本地缺少 Skill 时，自动换成同名插件 Skill 会让用户不知情地运行别的内容；要求逐个节点重选，节点多时又难以完成。
+替换还会改写图：处理不当会漏掉节点、把用户没写完的改动一起发布，或与打开着的编辑器互相覆盖。
+
+### 前置状态
+
+- 工作流有多个节点以 `local:<名称>` 绑定同一个 Skill，包含大小写不同的写法和禁用的绑定；本地没有它。
+- 分别准备一个、多个和没有同名可用插件 Skill 的目录。
+- 从导入结果窗口替换时，分别准备草稿与已发布版本一致、草稿有未发布改动、编辑器正打开该工作流且有未保存改动的状态。
+
+### 触发
+
+1. 分别从导入预览、导入结果窗口和编辑器节点确认替换。
+2. 确认前，让本地 Skill 恢复可用，或让所选插件 Skill 被卸载。
+3. 在导入结果窗口替换的写入期间操作编辑器；同时替换同一次导入的两个工作流。
+4. 在编辑器确认替换后，目录重新读取完成前打开版本预览。
+
+### 必须成立
+
+- 只有一个候选时默认选中，有多个时由用户选择，没有时给出导入本地 Skill 的入口。
+- 一次确认改写这份工作流中指向该 Skill 的全部 `local:` 引用，启用状态不变；节点内重复的合并，任一条启用则启用。
+- 确认时重新解析；原引用已不缺失或所选候选已不可用时，不写入。
+- 导入预览中的替换与创建一起生效；导入结果窗口的替换更新草稿并发布新版本；编辑器的替换只改草稿，撤销一次全部恢复。
+- 草稿有未发布改动时，导入结果窗口不更新也不发布，引导去编辑器。发布失败时保留草稿并报告失败。
+- 编辑器打开着该工作流时，先保存未保存的改动；写入期间不接受编辑，写完加载新草稿。每个工作流分别保护。
+
+### 禁止结果
+
+- 没有用户确认就改写引用。
+- 改写已发布的版本，或发布用户草稿中的其他改动。
+- 用户的编辑与替换结果互相覆盖。
+- 提示替换成功，草稿却没有保存替换结果。
+
+### 验证义务与证据
+
+| 验证义务 | 代表性证据测试 | 状态 |
+| --- | --- | --- |
+| 候选的列出与默认选择，没有候选时的入口 | 尚无直接断言 | `Missing` |
+| 一次确认覆盖全部引用，包括大小写不同和禁用的绑定，并合并重复 | 尚无直接断言 | `Missing` |
+| 确认时重新解析，状态变化后不写入 | 尚无直接断言 | `Missing` |
+| 三个入口各自的写入、发布与撤销行为 | 尚无直接断言 | `Missing` |
+| 替换与打开着的编辑器不互相覆盖，多个工作流分别保护 | 尚无直接断言 | `Missing` |
+
+### 决策依据
+
+- [导出工作流时本地 Skill 写成 `local:<名称>`](../../../../../decisions/desktop/plugin/category/workflow/20261216-portable-local-skill-reference.md)
+  D3 与不变量 4、5、6。
+
+## Local Skill Digest Must Only Remind And Stay Stable Across Machines
+
+### 风险
+
+文件只带名称，接收方同名的本地 Skill 内容可能不同。两端的计算稍有差异，就会把相同的内容报为不同；如果摘要
+影响启动，用户改过自己的 Skill 后工作流就不能用了。
+
+### 前置状态
+
+- 固定样例目录，包含 CRLF 文本、二进制文件、非 ASCII 路径和应忽略的系统文件；样例摘要由独立实现算出。
+- 另有含符号链接、特殊文件、非 UTF-8 文件名，以及路径规范化后相同的目录。
+- 接收方的同名本地 Skill 分别与作者的相同、不同、不可用。
+
+### 触发
+
+导出使用该 Skill 的工作流，再在接收方从导入预览和导入结果窗口查看依赖报告，并启动。
+
+### 必须成立
+
+- 导出文件顶层的 `skillDigests` 以 `local:<名称>` 为键记录摘要；不能生成摘要的不写，不阻止导出。
+- 相同内容在不同系统上得到相同摘要，不受 CRLF、文件名的 Unicode 形式和系统文件影响。
+- 摘要不同时提示“本地的内容和作者的不同”，状态仍是 `installed`，不计入阻断，启动照常。
+- 没有摘要、算法前缀不认识或本机计算失败时，不提示也不报错。
+
+### 禁止结果
+
+- 摘要影响解析、预检或冻结结果。
+- 改变计算规则而不更换算法前缀。
+- 提示声称哪一方的版本更新。
+
+### 验证义务与证据
+
+| 验证义务 | 代表性证据测试 | 状态 |
+| --- | --- | --- |
+| 摘要与独立算出的固定样例一致 | 尚无直接断言 | `Missing` |
+| 不能稳定表示的目录不生成摘要，也不阻止导出 | 尚无直接断言 | `Missing` |
+| 两个导入入口只在内容不同时提醒，且不计入阻断 | 尚无直接断言 | `Missing` |
+
+### 决策依据
+
+- [导出工作流时本地 Skill 写成 `local:<名称>`](../../../../../decisions/desktop/plugin/category/workflow/20261216-portable-local-skill-reference.md)
+  D4 与不变量 7。

@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: approved
 ---
 
 # 导出工作流时本地 Skill 写成 `local:<名称>`，只匹配接收方的本地库
@@ -9,7 +9,8 @@ Desktop 导出工作流时，本地 Skill 的引用从裸名称改为 `local:<�
 编辑器给出替换建议，用户选一次，就应用到这份工作流里所有引用它的节点。导出文件另附 Skill 的内容摘要，用来提醒
 “本地的和作者的内容不同”，不阻止运行。
 
-本决策处于 `proposed`，尚未实现；核心用例在改为 `approved` 时补充。
+本决策处于 `approved`，尚未落地。核心用例见
+[`workflow-skill-binding.md`](../../../../../test-cases/desktop/plugin/category/workflow/workflow-skill-binding.md)。
 
 行为变化：
 
