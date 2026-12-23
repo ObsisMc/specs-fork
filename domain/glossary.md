@@ -98,10 +98,10 @@ _Avoid_: 把它当作会话或节点状态的事实源
 
 ### SSH Workspace（SSH 工作区）
 
-位置为一个 Remote Connection 和服务器上绝对路径的 [Workspace](#workspace)，身份由二者共同决定。两个连接即使指向同一台
-服务器、路径也相同，仍是不同的 Workspace。定义来源是
+位于 SSH 服务器上的 [Workspace](#workspace)，位置由一个 Remote Connection 和服务器上的绝对路径共同决定。两个连接即使指向
+同一台服务器、路径也相同，仍是不同的 Workspace。定义来源是
 [根决策](../decisions/desktop/core/remote-workspace/0-ssh-workspace-with-local-agent.md)。
-_Avoid_: 用服务器名或登录地址作为 Workspace 身份
+_Avoid_: 用服务器名或登录地址表示它的位置
 
 ### Workspace 执行位置
 
@@ -136,7 +136,8 @@ Agent 发起的一次有副作用的远程写入或命令，具有稳定编号�
 
 ### 结果未知
 
-Ora 核对之后，仍不能证明一个远程操作是否执行或是否完成时得到的最终结论，确认后不再改变。它不等于失败，也不等于没有执行；
+本条只指 Remote Operation，其他决策中的同一说法按各自的上下文理解。Ora 核对之后，仍不能证明一个远程操作是否执行或是否完成时，
+得到这个最终结论，确认后不再改变。它不等于失败，也不等于没有执行；
 仍在运行、断线后等待核对，或 Ora 已经取得结果的操作都不算结果未知。定义来源是
 [执行器决策](../decisions/desktop/core/remote-workspace/executor/0-recorded-operations-on-uploaded-helper.md) D2，告知 Agent 和用户的方式见
 [Agent 工具决策](../decisions/desktop/core/remote-workspace/agent-tools/0-host-mcp-tools-and-trusted-card-facts.md) D8。
