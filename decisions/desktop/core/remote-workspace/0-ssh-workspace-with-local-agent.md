@@ -43,6 +43,7 @@ Desktop 项目可以是本机目录，也可以是 SSH 服务器上的目录。�
 | [本机目录项目](../workspace/0-local-directory-project-with-probed-git-capability.md) D1：项目是一个本机目录 | 修改：也可以是 SSH 服务器上的目录；本机项目规则不变 |
 | 同一决策 D2、D3：本机目录的 Git 探测 | 继承，不变；首版不探测远程目录 |
 | 同一决策 D4：`remote` Workspace 照常显示依赖 Git 的入口 | 修改：SSH Workspace 在支持远程 Git 之前隐藏这些入口或说明不支持，后端拒绝（D3） |
+| 同一决策 D8：非本机的 Workspace 不探测、不降级，保持原有行为 | 修改：SSH Workspace 仍不探测，但依赖 Git 的入口按上一行处理；D8 的其他边界不变 |
 
 ## 决策
 
