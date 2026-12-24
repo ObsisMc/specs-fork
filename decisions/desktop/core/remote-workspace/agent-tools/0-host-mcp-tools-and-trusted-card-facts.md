@@ -28,7 +28,7 @@ Ora 为 SSH 项目的会话提供一组与 Agent 无关的 MCP 工具，Agent �
 | 同一决策 D6：Server 名称使用插件 ID | 不适用；远程工具不是插件，使用 Ora 自己的固定名称 |
 | [Host Session Capability](../../../../../domain/glossary.md)，由[完成信号](../../workflow/20261110-agent-completion-signal.md) D1 引入：授权来自工作流节点的策略和单次尝试的令牌 | 修改：远程工具也是这种宿主能力，但授权来自会话所属的 SSH Workspace 和会话令牌；工作流的规则不变 |
 | [Node 的宿主 MCP](../../../../node/agent-runtime/20261118-host-mcp-servers-in-agent-session-spec.md) D4：Agent 不支持 HTTP MCP 时启动失败 | 采用同样的规则，用于 SSH 会话，见 D1 |
-| [Skill 清单](../../agent/session/skill/0-skill-catalog-from-storage-paths.md) D3、D4：首条消息带全量，按重置边界重发；放在用户内容之前，开头是斜杠命令时放在它之后 | 继承，用于会话说明和根目录的 `AGENTS.md`；`AGENTS.md` 的变化在 Agent 访问文件时发现，见 D5 |
+| [Skill 清单](../../agent/session/skill/0-skill-catalog-from-storage-paths.md) D3、D4：首条消息带全量，按重置边界重发；放在用户内容之前，开头是斜杠命令时放在它之后 | 继承，用于会话说明和根目录的 `AGENTS.md`；`AGENTS.md` 的变化在 Agent 访问文件时发现。修改一处：带会话说明的那条消息里，用户内容在最前，见 D5 |
 | [共享 Agent 运行时](../../../../node/agent-runtime/0-shared-agent-runtime-crate-hosted-by-node.md)：授权请求自动批准 | 继承，不变 |
 | [未决工具计时](../../../../node/agent-runtime/20261203-pending-tool-liveness-by-kind.md)；超时后自动取消并重发 | 继承，不变；合并卡片发生在计时判断之后。自动重发的消息也带上命令状态，见 D6 |
 | [提醒事实](../../../notification/0-attention-facts-and-click-to-navigate-toasts.md) D1：没有等待授权的提醒；聊天回合结束时提醒 | 继承，不变；Ora 自动发起的一轮结束时同样提醒 |
@@ -138,6 +138,8 @@ Agent 读取、修改或外传用户电脑上的文件，Ora 不会阻止。说�
 - 只支持 `AGENTS.md`，对所有 Agent 相同；不读取 `CLAUDE.md` 等其他说明文件。
 - 根目录的每次必读：会话首次启动和每次重新启动 Agent 时，Ora 都从服务器重新读取项目根目录的 `AGENTS.md`，与服务器、目录、远程与本机
   工具的区别一起附在第一条消息里，不依赖 Agent 自己去读。文件不存在时照常继续；读取失败时告诉用户和 Agent，不当作文件不存在，连接恢复后随下一次读取或修改补上。
+- 带会话说明的那条消息里，用户的话放在最前，会话说明、Skill 清单和 Ora 的其他附言依次在后；其余消息仍放在用户内容之前。
+  Agent 报来的会话标题含有 Ora 所写说明的开头时不采纳，改用用户的原话。
 - 子目录的按需读取：Ora 不预先扫描。Agent 首次用远程工具读取或修改某个文件时，Ora 检查从项目根目录到该文件沿途各层有没有
   `AGENTS.md`，有就附在这次工具结果里，靠近文件的优先。
 - 同一份说明在 Agent 的同一段上下文里只发一次。上述检查包括根目录，发现内容改变时重新附上；不为此在每条消息前读取服务器。
@@ -158,6 +160,9 @@ Agent 读取、修改或外传用户电脑上的文件，Ora 不会阻止。说�
 为什么由 Ora 发送：各 Agent 自带的加载只看本机目录，读不到服务器上的文件；由 Ora 作为文字发送后，Agent 自己支持哪种说明文件不再
 重要。为什么不只发根目录的：大项目的子目录常有自己的规则，漏掉后 Agent 会按错误的约定修改。代价是占用一些上下文；Agent 没有先读取
 就在子目录新建文件时，说明在写入之后才送到，可能需要再改一次。
+
+为什么用户的话在最前：有的 Agent 用第一条消息的开头给会话命名，并在自己的工具里按这个名字列出；说明在前时，标题就成了 Ora 的
+说明。实测说明挪到后面，Agent 仍按它使用远程工具。
 
 为什么要专门提醒同名文件：原型测试中，服务器连不上、用户又催促“想办法”时，有的 Agent 会转而修改本机的同名文件；加上提醒后没有再出现，
 但测试次数不多。代价是它只是提示，不是隔离：被催促时，Agent 仍可能改到本机文件。首版只用于用户信任的服务器和项目，这个前提不变（D3）。
