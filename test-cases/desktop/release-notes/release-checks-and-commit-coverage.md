@@ -3,12 +3,12 @@
 依据[发正式版前由 CI 检查日志已合入 main，且每个主线提交都有交代](../../../decisions/desktop/release-notes/20261224-release-checks-and-commit-coverage.md)。
 下文的 D 编号和不变量编号都指这篇 ADR。ADR 为 `implemented`。
 证据固定在 desktop 提交 [`6efeaee5`](https://github.com/ora-space/desktop/commit/6efeaee59190ee435d111f3acf60cf3a60d37808)，路径相对 desktop 仓库根目录，行号指 `Deno.test` 的起始行。
-28 项义务中 21 项 `Covered`、5 项 `Partial`、2 项 `Missing`。`desktop-build` 工作流还没有实际发版验证。
+28 项义务中 20 项 `Covered`、6 项 `Partial`、2 项 `Missing`。`desktop-build` 工作流还没有实际发版验证。
 
 | 不变量 | 用例 | 状态 |
 |---|---|---|
 | 1、2、4、5、7 | [Stable Releases Build Only From Main With Complete History](#stable-releases-build-only-from-main-with-complete-history) | Partial |
-| 3、4、5、6 | [Every Main Commit Is Accounted For Before A Release](#every-main-commit-is-accounted-for-before-a-release) | Covered |
+| 3、4、5、6 | [Every Main Commit Is Accounted For Before A Release](#every-main-commit-is-accounted-for-before-a-release) | Partial |
 | 8 | [The Release Draft Shows The Notes As Written](#the-release-draft-shows-the-notes-as-written) | Partial |
 
 ## Stable Releases Build Only From Main With Complete History
@@ -111,7 +111,7 @@ ADR D1，不变量 1、2、4、5、7。
 | merge、squash、直接推送三种合入方式都要交代；合并提交是否只改日志，按第一父提交判断 | [`scripts/release-checks.test.ts:278`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L278) `only commits that change nothing but notes are exempt`；[`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L126) `a covered version passes both checks` | `Covered` |
 | 上一版 tag 在第一父链之外时范围正确，v0.9.0 之后的下一版可以通过 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：v0.9.0 的 tag 在主线之外 | `Covered` |
 | 本地命令与 CI 使用同一套规则 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：补全清单前列出全部提交，补全后为空；清单提前列出 `through` 之后的提交时，两处结论一致，见 [`scripts/release-checks.test.ts:235`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L235) `a commit listed after through is open everywhere` | `Covered` |
-| 清单不进入安装包、`latest.json` 和 Release 正文 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：内置日志和更新清单；Release 正文见 [`scripts/release-body.test.ts:10`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-body.test.ts#L10) `the Release text lists every entry by language and category` | `Covered` |
+| 清单不进入安装包、`latest.json` 和 Release 正文 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：内置日志和更新清单；Release 正文见 [`scripts/release-body.test.ts:10`](https://github.com/ora-space/desktop/blob/6efeaee59190ee435d111f3acf60cf3a60d37808/scripts/release-body.test.ts#L10) `the Release text lists every entry by language and category`。只验证各自的数据来源，没有检查实际的安装包和 Release | `Partial` |
 
 归类是否正确、原因是否成立没有自动检查，由 AI 核对和 PR 审核负责，不登记为证据。
 
