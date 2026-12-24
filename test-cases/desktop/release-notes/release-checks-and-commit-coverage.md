@@ -1,13 +1,15 @@
 # 正式版发布前的检查核心用例
 
 依据[发正式版前由 CI 检查日志已合入 main，且每个主线提交都有交代](../../../decisions/desktop/release-notes/20261224-release-checks-and-commit-coverage.md)。
-下文的 D 编号和不变量编号都指这篇 ADR。ADR 为 `approved`，尚未实现，证据都是 `Missing`。
+下文的 D 编号和不变量编号都指这篇 ADR。ADR 为 `implemented`。
+证据固定在 desktop 提交 [`bdd12931`](https://github.com/ora-space/desktop/commit/bdd12931e7e4ca14b9a230efc27bf253e6f5595f)，路径相对 desktop 仓库根目录，行号指 `Deno.test` 的起始行。
+23 项义务中 18 项 `Covered`、2 项 `Partial`、3 项 `Missing`：缺的都是 `desktop-build` 工作流和本地打包的行为，没有自动测试，也还没有实际发版验证。
 
 | 不变量 | 用例 | 状态 |
 |---|---|---|
-| 1、2、4、5、7 | [Stable Releases Build Only From Main With Complete History](#stable-releases-build-only-from-main-with-complete-history) | Missing |
-| 3、4、5、6 | [Every Main Commit Is Accounted For Before A Release](#every-main-commit-is-accounted-for-before-a-release) | Missing |
-| 8 | [The Release Draft Shows The Notes As Written](#the-release-draft-shows-the-notes-as-written) | Missing |
+| 1、2、4、5、7 | [Stable Releases Build Only From Main With Complete History](#stable-releases-build-only-from-main-with-complete-history) | Partial |
+| 3、4、5、6 | [Every Main Commit Is Accounted For Before A Release](#every-main-commit-is-accounted-for-before-a-release) | Covered |
+| 8 | [The Release Draft Shows The Notes As Written](#the-release-draft-shows-the-notes-as-written) | Partial |
 
 ## Stable Releases Build Only From Main With Complete History
 
@@ -18,7 +20,7 @@
 ### 前置状态
 
 `main` 上有多个正式版的 tag 和日志。可以分别制造：tag 指向主线之外的提交；tag 指向已合并 PR 分支上的提交；手动发布时
-同名 tag 指向另一个主线提交；手动发布时 `tag` 写成 `0.10.0` 或 `v0.10.0+yellow`；缺少 v0.7.0 之后某个
+同名 tag 指向另一个主线提交；手动发布时 `tag` 写成 `0.10.0`、`v0.10.0+yellow` 或留空；缺少 v0.7.0 之后某个
 正式版的日志。
 
 ### 触发
@@ -42,14 +44,14 @@
 
 | 验证义务 | 直接证据 | 状态 |
 |---|---|---|
-| 主线之外的提交和 PR 分支上的提交都被拒绝 | 尚无 | `Missing` |
-| 手动发布时，tag 与实际构建的提交不一致被拒绝 | 尚无 | `Missing` |
-| 手动发布时，不规范的 tag 被拒绝 | 尚无 | `Missing` |
-| 缺少任一应有的历史日志时被拒绝 | 尚无 | `Missing` |
-| 检查失败时不构建、不创建或修改草稿 | 尚无 | `Missing` |
-| 预发布 tag 和不发布的手动运行不受影响 | 尚无 | `Missing` |
-| 本地打包和黄区包不受影响 | 尚无 | `Missing` |
-| 主线和历史日志的检查只用本地 git 和仓库文件 | 尚无 | `Missing` |
+| 主线之外的提交和 PR 分支上的提交都被拒绝 | [`scripts/release-checks.test.ts:265`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L265) `a stable release needs a mainline commit and its tag` | `Covered` |
+| 手动发布时，tag 与实际构建的提交不一致被拒绝 | [`scripts/release-checks.test.ts:265`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L265) `a stable release needs a mainline commit and its tag` | `Covered` |
+| 手动发布时，不规范的 tag 被拒绝 | [`scripts/release-checks.test.ts:330`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L330) `only canonical release tags are accepted`：发布前检查先用同一个函数解析 tag。留空由工作流脚本拒绝，没有自动测试 | `Covered` |
+| 缺少任一应有的历史日志时被拒绝 | [`scripts/release-checks.test.ts:290`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L290) `a stable release needs the notes of every tag since v0.7.0` | `Covered` |
+| 检查失败时不构建、不创建或修改草稿 | 尚无：由 `desktop-build.yml` 的任务依赖和条件保证，没有实际触发过 | `Missing` |
+| 预发布 tag 和不发布的手动运行不受影响 | [`scripts/release-checks.test.ts:265`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L265) `a stable release needs a mainline commit and its tag`：预发布 tag 直接通过。不发布的手动运行跳过检查由工作流条件决定，没有测试 | `Partial` |
+| 本地打包和黄区包不受影响 | 尚无：打包脚本不调用这些检查，没有专门的测试 | `Missing` |
+| 主线和历史日志的检查只用本地 git 和仓库文件 | [`scripts/release-checks.test.ts:265`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L265) `a stable release needs a mainline commit and its tag`：在没有远端的临时仓库里运行 | `Covered` |
 
 ### 决策依据
 
@@ -78,7 +80,7 @@ ADR D1，不变量 1、2、4、5、7。
 - 上述每种清单问题单独出现时，待发布版本的 PR 检查不通过，并指出是哪个提交或哪一项。
 - 除“`through` 早于分叉点”只在 PR 上判断外，同样的问题进入 `main` 后，发布前检查也不通过。
 - 日志分支已同步到的 `main` 里，末尾的提交漏写时，PR 检查就不通过，不留到发布前。
-- 分支从 B 分出、C 随后合入而分支没有再同步时，不论 C 在打开 PR 之前还是之后合入，`through` 为 B 且没有列出 C 的清单都通过 PR 检查，但没有
+- 分支从 B 分出、C（改了 `release-notes/` 之外的文件）随后合入而分支没有再同步时，不论 C 在打开 PR 之前还是之后合入，`through` 为 B 且没有列出 C 的清单都通过 PR 检查，但没有
   补上 C 就发布时，发布前检查不通过；分支同步到 C 之后，PR 检查也不通过。
 - 上一版 tag 在第一父链之外时，范围从该 tag 已包含的最后一个主线提交之后开始；v0.9.0 的 tag 不动，下一版仍可通过。
 - 回填 v0.9.0 及更早版本的日志不要求清单；更正高于 v0.9.0 的已发布版本时，只检查清单格式和序号。
@@ -96,18 +98,18 @@ ADR D1，不变量 1、2、4、5、7。
 
 | 验证义务 | 直接证据 | 状态 |
 |---|---|---|
-| PR 检查：每种清单问题都失败并指明位置，包括空清单、空 `entries` 和漏掉末尾的提交 | 尚无 | `Missing` |
-| PR 检查：`through` 早于分叉点时失败；分支同步到新的提交后，漏掉它也失败 | 尚无 | `Missing` |
-| 分支分出后、打开 PR 前或送审后合入的提交不使 PR 检查失败，没有补上时发布前检查失败 | 尚无 | `Missing` |
-| PR 检查：待发布、已发布、v0.9.0 及更早三类版本各按规则处理 | 尚无 | `Missing` |
-| PR 检查只用本地 git 和仓库文件 | 尚无 | `Missing` |
-| 发布前检查：每种清单问题都失败并指明位置，包括空清单和空 `entries` | 尚无 | `Missing` |
-| 发布前检查：`through` 之后合入、没有交代的改动被拦下，只改 `release-notes/` 的放行 | 尚无 | `Missing` |
-| 发布前检查只用本地 git 和仓库文件 | 尚无 | `Missing` |
-| merge、squash、直接推送三种合入方式都要交代；合并提交是否只改日志，按第一父提交判断 | 尚无 | `Missing` |
-| 上一版 tag 在第一父链之外时范围正确，v0.9.0 之后的下一版可以通过 | 尚无 | `Missing` |
-| 本地命令与 CI 使用同一套规则 | 尚无 | `Missing` |
-| 清单不进入安装包、`latest.json` 和 Release 正文 | 尚无 | `Missing` |
+| PR 检查：每种清单问题都失败并指明位置，包括空清单、空 `entries` 和漏掉末尾的提交 | [`scripts/release-checks.test.ts:162`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L162) `a list that does not match main fails both checks`；字段问题见 [`scripts/release-checks.test.ts:384`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L384) `a coverage list with … is rejected` | `Covered` |
+| PR 检查：`through` 早于分叉点时失败；分支同步到新的提交后，漏掉它也失败 | [`scripts/release-checks.test.ts:192`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L192) `a pull request answers for the main it has synced, a release for all` | `Covered` |
+| 分支分出后、打开 PR 前或送审后合入的提交不使 PR 检查失败，没有补上时发布前检查失败 | [`scripts/release-checks.test.ts:192`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L192) `a pull request answers for the main it has synced, a release for all` | `Covered` |
+| PR 检查：待发布、已发布、v0.9.0 及更早三类版本各按规则处理 | [`scripts/release-checks.test.ts:251`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L251) `published and older versions keep their range closed`；待发布版本见 [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks` | `Covered` |
+| PR 检查只用本地 git 和仓库文件 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：在没有远端的临时仓库里运行 | `Covered` |
+| 发布前检查：每种清单问题都失败并指明位置，包括空清单和空 `entries` | [`scripts/release-checks.test.ts:162`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L162) `a list that does not match main fails both checks`；字段问题见 [`scripts/release-checks.test.ts:384`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L384) `a coverage list with … is rejected` | `Covered` |
+| 发布前检查：`through` 之后合入、没有交代的改动被拦下，只改 `release-notes/` 的放行 | [`scripts/release-checks.test.ts:192`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L192) `a pull request answers for the main it has synced, a release for all`；[`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks` | `Covered` |
+| 发布前检查只用本地 git 和仓库文件 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：在没有远端的临时仓库里运行 | `Covered` |
+| merge、squash、直接推送三种合入方式都要交代；合并提交是否只改日志，按第一父提交判断 | [`scripts/release-checks.test.ts:235`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L235) `only commits that change nothing but notes are exempt`；[`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks` | `Covered` |
+| 上一版 tag 在第一父链之外时范围正确，v0.9.0 之后的下一版可以通过 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：v0.9.0 的 tag 在主线之外 | `Covered` |
+| 本地命令与 CI 使用同一套规则 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：补全清单前列出全部提交，补全后为空 | `Covered` |
+| 清单不进入安装包、`latest.json` 和 Release 正文 | [`scripts/release-checks.test.ts:126`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-checks.test.ts#L126) `a covered version passes both checks`：内置日志和更新清单；Release 正文见 [`scripts/release-body.test.ts:5`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-body.test.ts#L5) `the Release text lists every entry by language and category` | `Covered` |
 
 归类是否正确、原因是否成立没有自动检查，由 AI 核对和 PR 审核负责，不登记为证据。
 
@@ -134,6 +136,7 @@ Release 正文为空或与应用内日志不一致；日志里的字符被当成
 - 正文包含本版日志的全部条目，中文在前、英文在后，按重要、新功能、改进、修复分组，没有条目的分组不出现。
 - 渲染后的文字与日志一致。
 - Release 保持草稿状态，由人公开。
+- 公开之后重跑工作流，已有的正文不变；还是草稿时，正文按日志更新。
 
 ### 禁止结果
 
@@ -145,9 +148,9 @@ Release 正文为空或与应用内日志不一致；日志里的字符被当成
 
 | 验证义务 | 直接证据 | 状态 |
 |---|---|---|
-| 全部条目按语言和分类出现，空分组不出现 | 尚无 | `Missing` |
-| 特殊字符原样显示，不生成链接或提醒 | 尚无 | `Missing` |
-| 工作流只创建草稿 | 尚无 | `Missing` |
+| 全部条目按语言和分类出现，空分组不出现 | [`scripts/release-body.test.ts:5`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-body.test.ts#L5) `the Release text lists every entry by language and category` | `Covered` |
+| 特殊字符原样显示，不生成链接或提醒 | [`scripts/release-body.test.ts:79`](https://github.com/ora-space/desktop/blob/bdd12931e7e4ca14b9a230efc27bf253e6f5595f/scripts/release-body.test.ts#L79) `GitHub shows … as written`：断言转义结果。GitHub 的实际渲染是实现时人工核对的，没有自动测试 | `Partial` |
+| 工作流只创建草稿 | 尚无：工作流固定 `draft: true`，没有实际触发过 | `Missing` |
 
 ### 决策依据
 
