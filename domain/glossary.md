@@ -63,17 +63,37 @@ desktop 与 Cloud 之间的协议以 [登录与会话 A6](../decisions/cloud/log
 （见[更新日志决策](../decisions/desktop/release-notes/0-release-notes-in-main-bundled-at-packaging.md)）。它不是 GitHub Release
 的正文，也不是提交或 PR 列表。
 
+### Release Coverage List（核对清单）
+
+一个 Desktop 正式版本的主线提交与[更新日志](#release-notes更新日志)的对照表，写明每个提交进了哪条日志或为什么不写
+（见[发布前检查决策](../decisions/desktop/release-notes/20261224-release-checks-and-commit-coverage.md)）。它只供审核和 CI 使用，不面向用户，
+不进入安装包、更新清单或 GitHub Release 的正文。
+
 ### Update Manifest（更新清单）
 
-Desktop 检查更新时读取的 `latest.json`，列出最新版本及各平台的安装包与签名。签名只覆盖安装包，不覆盖清单本身。
+Desktop 检查更新时读取的清单：公开包是 GitHub Release 的 `latest.json`，内网包是 Cloud 返回的同格式清单（见 [Desktop 更新来源决策](../decisions/desktop/update/0-build-time-update-source-and-cloud-download-tickets.md)）。
+它列出最新版本及各平台的安装包地址与签名。签名只覆盖安装包，不覆盖清单本身。
 
 _Avoid_: 与 Plugin Manifest、Release Manifest（插件的清单）混用
 
 ### Yellow-Zone Build（黄区包）
 
 同时满足下列三条的 Desktop 安装包：用 `scripts/package-desktop.ts --tag` 打包；源码与所用的 desktop 提交相比，只替换首次
-安装数据（现为 `FIRST_INSTALL_SQL`，公开包为空）；只在本地交付，不上传 GitHub Release。“黄区”只指这类安装包的交付环境，
+安装数据（现为 `FIRST_INSTALL_SQL`，公开包为空）和更新查询地址（见 [Desktop 更新来源决策](../decisions/desktop/update/0-build-time-update-source-and-cloud-download-tickets.md)
+D1，公开包为 GitHub 的 `latest.json`）；只在本地交付，不上传 GitHub Release。“黄区”只指这类安装包的交付环境，
 不表示该环境能否访问某个公网地址。
+
+### Install ID（本机编号）
+
+一份 Desktop 安装在本机生成的随机 UUID，存在 `~/.ora/install-id`，只在更新查询地址含 `{{install_id}}` 时生成，与账号无关，只用于 Cloud 区分下载凭证的持有者和统计各版本的安装数
+（见 [Desktop 更新来源决策](../decisions/desktop/update/0-build-time-update-source-and-cloud-download-tickets.md) D2）。
+
+### Download Ticket（下载凭证）
+
+Cloud 发给一份安装、允许它在有效期内下载生效版本安装包的许可；数量受名额限制，下完交回结果和用时
+（见 [Cloud 托管 Desktop 版本决策](../decisions/cloud/desktop-release/0-cloud-hosted-desktop-releases-with-download-admission.md) D2、D3）。
+
+_Avoid_: 与 Execution Ticket（执行准入）混用
 
 ## Desktop Notification
 
@@ -168,6 +188,24 @@ Ora 本机启动的 Agent 留下的原生会话由绑定历史识别归属。它
 `Session Options`（会话选项）是有 provider 的会话由 Agent 报告的全部可配置项和当前值（模型、推理强度等），每次报告都是
 完整集合。它属于当前 `Agent Binding`，不写入会话历史；没有 provider 时用户选择的模型只是下次附着的意图，不是会话选项，推理强度不记意图。规则见
 [会话选项的唯一来源](../decisions/desktop/core/agent/session/20261125-session-options-single-source.md)（`implemented`）。
+
+`Session Branch`（会话分支）是普通聊天会话中由「编辑已发送用户消息并重新生成」或「从历史完整轮次后创建分支」创建的新 `Ora Session`。它与来源会话各自拥有独立身份、绑定与历史快照，不原地截断原会话；原会话历史不可变且仍可继续追加。首期仅作用于普通聊天，所有 Agent 统一按可见历史文本重建上下文（`fork_mode = transcript_rebuild`），沿用当前工作区、不回滚文件。见[会话分支与历史编辑决策](../decisions/desktop/core/agent/session/20261225-session-branching-and-history-edit.md)（`implemented`）。
+
+`Inherited Prefix`（继承前缀）是会话分支从**当前打开的会话**快照中按截取点 `cutoff_seq` 保留的边界前历史，严格取 `seq < cutoff_seq`（编辑第 k 轮取当前会话该用户消息首条记录 `seq`，轮后分叉取当前会话该轮 `TurnEnded.seq + 1`）；谱系锚点 `fork_from_seq` 另记该消息最初产生会话中的位置，用于兄弟版本分组。子会话以自身 `Meta` 开头、剥离父 `Meta`/`AgentSwitched`/`HandoffDelivered` 并保留原 `seq`；坏行在前缀末尾补 `Gap`（`seq = max_copied_seq + 1`），不覆盖已有记录。完整无缺口快照绑定诊断为 `Readable`，含 `Gap` 的快照为 `Incomplete`（仍可回放与续写；按原生会话浏览器决策 D5，任一会话归属不完整时所有原生会话恢复命令均失败关闭）。
+
+`Conversation Entry`（对话入口）是普通聊天中可从侧栏独立打开、重命名或删除的单位。根会话与每个显式分支各有独立入口。归属不明的旧编辑保留独立入口，按根入口处理且不编号。一个入口可以包含多个拥有独立历史的 `Ora Session`。入口归属描述用户在哪里编辑，谱系描述消息从哪里产生。见[对话入口与编辑版本决策](../decisions/desktop/core/agent/session/20261226-session-entry-edit-versions.md)（`implemented`）。
+
+`Explicit Branch`（显式分支）是用户主动从完整轮次后分出的独立入口，按谱系根编号，不计入编辑版本。
+
+`Edit Point`（编辑点）以最初提问的产生会话与消息锚点标识。替换消息沿用被替换提问的编辑点，继承后再编辑也一样。同一入口和编辑点下，每条不同的提问记录算一版，可有多条后续路径。
+
+`Edit Version`（编辑版本）是在当前入口中替换某条历史提问并重发得到的独立会话。编辑版本沿用当前入口，不占用显式分支编号。原始路径与各次编辑的路径可在对应提问处切换。
+
+`Sibling Version Group`（兄弟版本组）是同一根会话下共享同一 `(root_session_id, parent_session_id, fork_from_seq, fork_kind)` 的兄弟分支集合，其中 `fork_from_seq` 为谱系锚点。原会话中该消息本身算第 1 版（不存分支列），由它派生的兄弟分支共享同一分组键；原会话删除后仅按存活兄弟分支重新计数并标明来源已删除。连续编辑同一条首条替换消息（A→B→C）沿用同一父会话与谱系锚点归为同组；`fork_kind` 区分普通分支新增首条消息（`after_turn`）与编辑替换消息（`edit`）。首期实现中该组用于侧边栏折叠、`< 2 / 3 >` 版本切换与分叉点导航。按[对话入口与编辑版本决策](../decisions/desktop/core/agent/session/20261226-session-entry-edit-versions.md)（`implemented`），消息旁切换器按对话入口和编辑点分组，不再依赖上述谱系键决定可切换范围。现行侧栏依 D7 按直接父入口折叠，显式分支编号独立于编辑版本顺序。
+
+`Session Source Range`（会话来源区间）是记录子会话保留的 `seq` 区间最初由哪个会话产生的独立映射（`session_source_ranges` 表）。创建时只覆盖实际继承的记录（到前缀结束位置为止，不含子会话自己的消息），并补记当前打开会话产生的部分；用于跨代编辑与继承前缀轮后分叉时归属到最初产生该消息/轮次的会话、判断继承前缀是否为空（不按子会话当前历史判断），并在来源会话已删除后仍保留定位、禁用跳转但不影响剩余兄弟切换。
+
+_Avoid_: 把会话分支当作同一 `Ora Session` 内截断历史、当作原生 `session/fork` 或多工作区隔离；用临时 `ChatTurn.id` 代替持久化 `seq` 锚点；混用谱系锚点 `fork_from_seq` 与快照截取点 `cutoff_seq`。
 
 ## Session MCP
 
@@ -290,6 +328,14 @@ namespace 内保持稳定；版本升级不会改变 identifier。
 
 `namespace` 是插件身份的来源归属段，由宿主根据 Marketplace Source 绑定并持久化；它不是插件清单
 可以自行声明的内容，也不是插件当前所在的 URL。已安装插件的 namespace 一旦绑定就不改变。
+
+### 默认安装策略
+
+发行者随应用提供的只读授权，指定哪些市场仓库、分支和插件标识可以在同步成功后自动安装。授权不随远端清单变化。
+
+### 主动卸载记录
+
+用户数据目录内按完整插件 ID 保存的自动安装否决。它独立于插件数据和市场源配置，允许用户手动安装。
 
 ### Plugin Origin（插件来源）
 
@@ -501,6 +547,11 @@ _Avoid_: execution status, failure reason, Task Verdict
 
 工作流中开启 `failureBlock` 的自动 Agent 节点与（`completionSignal: agent` 的）交互式 Agent 节点在回合内通过宿主 MCP 工具（`ora_report_task_verdict`）提交的结构化业务达标判定（`passed` / `failed` / 缺失时记为 `missing`），附带失败原因与未满足条件列表。它由工作流引擎在结算时消费：自动节点据其决定正常推进或进入 `Pending` 阻塞态等待人工重试/放行；交互式节点只在存在有效完成信号时消费，判定失败或缺失成为完成门禁 blocker，阻止普通完成与自动接受，节点留在 `Pending` 等待用户继续会话或 `force` 放行。交互式判定还绑定本轮 `turnKey`、助手输出摘要与 `completion.files` 声明文件的内容摘要，完成时复核不一致或不可复核即判定过期（`task_verdict_expired`）。不同于 `Scheduled Run Verdict`（后者用于定时运行收尾哨兵，不驱动工作流阻塞）。
 _Avoid_: Scheduled Run Verdict, execution status, failure reason
+
+### Runtime Deliverable Checklist（运行时交付物清单）
+
+根级平图交互式 Agent 节点可选开启（`agentConfig.completion.checklist: true`，要求 `agentConfig.schemaVersion >= 10` 且显式 `completionSignal: "agent"`）的文件交付物清单：由本次尝试可见的宿主 MCP 工具 `ora_declare_workflow_checklist` 在任意回合声明或修订 1–32 个 `{ path, mustChange?, description? }` 条目（`path` 唯一且须含字面量段，整份清单去重后最多匹配 4096 个文件），只在回合以定型 `EndTurn` 停靠时封存为节点运行 `payload.deliverableChecklist.current`（按 `path` 排序后取 SHA-256 作为 `digest`，同 digest 幂等、内容变化升 `revision` 并使旧确认失效）。人在节点卡片确认某个 `revision + digest` 后，完成门禁才以该确认为验收依据；但完成门禁在未确认时也按现场 workspace 与节点启动基线确定性检查每个条目的存在性与 `mustChange`（与 `checklist_confirmation_pending` 并列），已确认的合法 `current` 同样检查且不再追加该 blocker，缺失、未确认、条目缺失或未变更分别成为 `checklist_missing`、`checklist_confirmation_pending`、`checklist_item_missing`、`checklist_item_unchanged` blocker（只在完成时计算、不写入停靠快照，可被 `force` 覆盖但不写确认，`autoAcceptAgentCompletion` 不能确认清单）。它不从助手文本或 `outputContract` 解析，不验收非文件产出物，与静态 `completion.files` 各自独立出 blocker，也不是任务判定（`Task Verdict`）、交接说明（`Node Handoff`）或完成信号（`Completion Signal`）；未启用清单的节点行为不变。见[交互式节点运行时交付物清单](../decisions/desktop/core/workflow/20261225-runtime-deliverable-checklist.md)。
+_Avoid_: 静态 `completion.files`, Task Verdict, Node Handoff, 最终回复
 
 ### Scheduled Run Artifact（定时运行产物）
 

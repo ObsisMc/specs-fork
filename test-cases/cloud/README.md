@@ -217,6 +217,14 @@ cloud#76（`ceb39bc`）与 cluster#27（`033a4ea`）合入 main 并改为 `imple
 
 这些门禁不补齐受控凭据解析/重绑或完整 UI、故障/升级矩阵，也不能替代各后续 ADR 的独立验证；各用例证据继续按义务标记 Covered、Partial、Missing。
 
+## Cloud 托管 Desktop 版本根决策
+
+[Cloud 托管 Desktop 版本](../../decisions/cloud/desktop-release/0-cloud-hosted-desktop-releases-with-download-admission.md)已随 [cloud#470](https://github.com/ora-space/cloud/pull/470) 实现并同步为 `implemented`；证据固定在该 PR 的提交 [`498ba250`](https://github.com/ora-space/cloud/commit/498ba2506b3eb776c06e9b7b5f6cb10f28bfa5b2)，25 项义务中 15 项 `Covered`、8 项 `Partial`、2 项 `Missing`。
+
+| 领域 | 核心用例 | 重点风险 |
+| --- | --- | --- |
+| desktop-release | [托管版本与下载凭证](desktop-release/hosted-releases-and-download-admission.md) | 登记即生效或已生效被改、清单日志字段类型错、凭证超发或错误复用、不持凭证拿到下载链接、SK 外泄或明文入库、探测留残余、名单为空时人人可写、本机编号关联到人 |
+
 ## Cloud 单进程根决策
 
 [Cloud 单进程根决策](../../decisions/cloud/lifecycle/0-single-process-cloud-on-enterprise-intranet.md)为 `approved`。

@@ -26,6 +26,14 @@
 | [options-source-and-order.md](options-source-and-order.md) | 答复与推送的先后、建立和恢复时的旧推送、重建后的旧绑定、设置的返回、在途设置的收尾 |
 | [options-delivery.md](options-delivery.md) | 流开头的选项、广播与查询、取回与流的先后、失去 provider、发起设置的视图 |
 
+[会话分支与历史编辑决策](../../../../../decisions/desktop/core/agent/session/20261225-session-branching-and-history-edit.md)（`implemented`，代表性证据固定于 desktop 合并提交 `45601b53acdfb249b1c81c0738fb43093adf1852`，对应 [desktop#1142](https://github.com/ora-space/desktop/pull/1142) 与 [desktop#1149](https://github.com/ora-space/desktop/pull/1149)）的验证义务：
+
+| 用例文件 | 风险面 |
+| --- | --- |
+| [session-branch-lineage-and-snapshot.md](session-branch-lineage-and-snapshot.md) | M1：谱系锚点与快照截取点分离（含剥离 `AgentSwitched`/尾补 `Gap` 偏移）、快照剥离/自身 `Meta`、稳定锚点契约（`LoadSessionEvent`/`PromptAccepted`/`Completed.turn_ended_seq`）、连续编辑与跨代前缀编辑/轮后分叉归属及版本计数、坏行尾补 `Gap` 不覆盖已有 `seq` 且绑定诊断 `Incomplete`、删父不级联与独立可读 |
+| [session-branch-runtime-and-recovery.md](session-branch-runtime-and-recovery.md) | M2：运行态互斥与双击幂等、创建顺序与首轮分离及 `PromptAccepted`、分支待交付（重启/重建/换绑/空前缀/每次转写轮次无输出失败含连续两次失败）、128 KiB 转写预算（计发送前改写）分级收敛、工作区条件确认与大仓异步限时检查、标题沿用并锁定 |
+| [session-branch-edit-and-navigation.md](session-branch-edit-and-navigation.md) | M3：仅用户消息编辑与附件/Skill 回填、`mcp_selection` 原样继承（`Explicit` 失败关闭）且不继承 `host_capabilities`/权限审批、模型/mode 可验证继承与轻量提示、根会话折叠与版本切换/删除后计数与组标题兜底/分界条/来源删除自愈、按 `session_id` 隔离状态与搜索去重预留 |
+
 子领域 MCP 的验证义务保留在 [mcp](mcp/) 下。
 
 子领域 skill 镜像 [Skill 会话清单决策](../../../../../decisions/desktop/core/agent/session/skill/0-skill-catalog-from-storage-paths.md)
@@ -39,3 +47,9 @@
 | [skill/chat-selected-skill.md](skill/chat-selected-skill.md) | 聊天中选中的 Skill 按 Catalog ID 解析、带序号标记与路径对应、历史保留原文、不可用时拒绝整条消息并保留草稿 |
 | [skill/legacy-effect-cleanup.md](skill/legacy-effect-cleanup.md) | 升级时只删除与账本完全匹配的旧受管目录、pre-0025 原子备份与不可逆降级拒绝 |
 | [skill/server-side-skill-loading.md](skill/server-side-skill-loading.md) | SSH 项目的清单只含编号、按编号加载完整的服务器副本、加载没有完成时不返回正文也不改用本机路径、只上传 Skill 自己的目录、副本清理；承接[远程项目的 Skill 决策](../../../../../decisions/desktop/core/agent/session/skill/20261222-server-side-skills-for-ssh-workspace.md)（`approved`，代表性证据待实现合并后回填），SSH 远程项目其余用例见 [remote-workspace](../../remote-workspace/README.md) |
+
+[对话入口与编辑版本决策](../../../../../decisions/desktop/core/agent/session/20261226-session-entry-edit-versions.md)（`implemented`，代表性证据固定于 desktop 提交 `e7c75e1a96e1bb7a585ba313448fcad23b934fc5`，对应 [desktop#1211](https://github.com/ora-space/desktop/pull/1211)）的验证义务：
+
+| 用例文件 | 风险面 |
+| --- | --- |
+| [session-entry-edit-versions.md](session-entry-edit-versions.md) | 嵌套编辑、标题与手动名、旧库归属、分支编号、运行隔离和入口删除恢复 |
