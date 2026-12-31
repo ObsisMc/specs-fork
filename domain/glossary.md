@@ -94,7 +94,7 @@ _Avoid_: 把它当作会话或节点状态的事实源
 ## Desktop Remote Workspace
 
 本节是 Desktop 项目位于 SSH 服务器上时使用的术语，决策入口见
-[SSH 远程项目决策](../decisions/desktop/core/remote-workspace/README.md)。相关决策均为 `proposed`，术语存在不表示能力已开放。
+[SSH 远程项目决策](../decisions/desktop/core/remote-workspace/README.md)。相关决策均为 `approved`，添加服务器的入口尚未开放，术语存在不表示能力已开放。
 
 ### SSH Workspace（SSH 工作区）
 

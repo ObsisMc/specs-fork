@@ -1,5 +1,5 @@
 ---
-status: proposed
+status: approved
 ---
 
 # SSH 项目的 Skill 由 Agent 通过 Ora 的工具加载，用到时才上传到服务器
@@ -8,7 +8,7 @@ SSH 项目可以使用 Ora 安装的 Skill。清单只告诉 Agent 有哪些 Ski
 上传到服务器，并返回说明正文和它在服务器上的目录。脚本用已有的远程执行工具在服务器上运行。服务器上已有的相同内容不重复上传。
 服务器上原有的 Skill 和带配置项的插件 Skill 首版不支持，界面说明这两项限制。
 
-本文为 `proposed`，尚未实现，承接 [SSH 项目根决策](../../../remote-workspace/0-ssh-workspace-with-local-agent.md)，并修改本目录的交付位置
+本文为 `approved`，实现尚未合入主干，入口尚未开放，承接 [SSH 项目根决策](../../../remote-workspace/0-ssh-workspace-with-local-agent.md)，并修改本目录的交付位置
 规则。涉及 backend 的 Skill 目录和会话 MCP、agent-runtime 的清单、执行器和聊天输入框的 `/` 菜单，Agent 插件不需要改动。本机项目不变，
 也没有需要迁移的数据。
 
@@ -238,7 +238,7 @@ D1 的 MCP 服务，第 2 步要等[执行器决策](../../../remote-workspace/e
 
 ## 实现时验收
 
-以下各项都尚未实测，不阻塞批准，但在本文标记为 `implemented` 之前必须全部通过；Codex 首版不验证。某条规则在实现时做不到，先修改本文再继续。
+以下各项不阻塞批准，但在本文标记为 `implemented` 之前必须全部通过；Codex 首版不验证。某条规则在实现时做不到，先修改本文再继续。
 
 1. Claude Code 和 OpenCode 都会按清单主动加载需要的 Skill，并用准确的名称和参数调用加载工具。
 2. 本机有同名 Skill 时，两者仍使用从 `/` 菜单选中的那一个。
